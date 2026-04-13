@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Runner Game</title>
+    <style>
+        body { 
+            margin: 0; 
+            padding: 20px; 
+            background: #222; 
+            color: white; 
+            font-family: Arial;
+            text-align: center;
+        }
+        canvas { 
+            border: 2px solid #444; 
+            background: #000;
+            display: block;
+            margin: 20px auto;
+        }
+        .controls {
+            margin: 10px;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            font-size: 16px;
+            background: #444;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #666;
+        }
+    </style>
+</head>
+<body>
+    <h1>Simple Runner Game</h1>
+    <canvas id="gameCanvas" width="600" height="400"></canvas>
+    <div class="controls">
+        <button onclick="startGame()">Start Game</button>
+        <button onclick="resetGame()">Reset</button>
+    </div>
+    <div id="score">Score: 0</div>
+    <div>Use UP/DOWN arrows to move, SPACE to jump</div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDiv = document.getElementById('score');
+        
+        let gameRunning = false;
+        let score = 0;
+        let playerY = 200;
+        let playerVelocity = 0;
+        let obstacles = [];
+        let frameCount = 0;
+        
+        // Player
+        const player = {
+            x: 100,
+            y: 200,
+            width: 30,
+            height: 30,
+            jumping: false
+        };
+        
+        // Controls
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            
+            if (e.key === 'ArrowUp' && player.y > 50) {
+                player.y -= 50;
+            }
+            if (e.key === 'ArrowDown' && player.y < 350) {
+                player.y += 50;
+            }
+            if (e.key === ' ' && !player.jumping) {
+                player.jumping = true;
+                playerVelocity = -10;
+            }
+        });
+        
+        function createObstacle() {
+            obstacles.push({
+                x: canvas.width,
+                y: 150 + Math.random() * 100,
+                width: 40,
+                height: 40,
+                speed: 3 + Math.random() * 2
+            });
+        }
+        
+        function updateGame() {
+            if (!gameRunning) return;
+            
+            frameCount++;
+            
+            // Clear canvas
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw ground
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 350);
+            ctx.lineTo(canvas.width, 350);
+            ctx.stroke();
+            
+            // Update player jump
+            if (player.jumping) {
+                playerVelocity += 0.5; // gravity
+                player.y += playerVelocity;
+                
+                if (player.y >= 200) {
+                    player.y = 200;
+                    player.jumping = false;
+                    playerVelocity = 0;
+                }
+            }
+            
+            // Draw player
+            ctx.fillStyle = '#0066ff';
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // Create obstacles
+            if (frameCount % 60 === 0) {
+                createObstacle();
+            }
+            
+            // Update and draw obstacles
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.x -= obs.speed;
+                
+                // Draw obstacle
+                ctx.fillStyle = '#ff0000';
+                ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+                
+                // Check collision
+                if (player.x < obs.x + obs.width &&
+                    player.x + player.width > obs.x &&
+                    player.y < obs.y + obs.height &&
+                    player.y + player.height > obs.y) {
+                    gameOver();
+                    return;
+                }
+                
+                // Remove off-screen obstacles
+                if (obs.x < -obs.width) {
+                    obstacles.splice(i, 1);
+                    score += 10;
+                }
+            }
+            
+            // Update score
+            if (frameCount % 10 === 0) {
+                score++;
+            }
+            scoreDiv.textContent = `Score: ${score}`;
+            
+            requestAnimationFrame(updateGame);
+        }
+        
+        function startGame() {
+            if (gameRunning) return;
+            
+            gameRunning = true;
+            score = 0;
+            frameCount = 0;
+            obstacles = [];
+            player.y = 200;
+            player.jumping = false;
+            playerVelocity = 0;
+            
+            updateGame();
+        }
+        
+        function resetGame() {
+            gameRunning = false;
+            score = 0;
+            frameCount = 0;
+            obstacles = [];
+            player.y = 200;
+            player.jumping = false;
+            playerVelocity = 0;
+            
+            // Clear canvas
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw initial player
+            ctx.fillStyle = '#0066ff';
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            scoreDiv.textContent = `Score: 0`;
+        }
+        
+        function gameOver() {
+            gameRunning = false;
+            
+            // Draw game over screen
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#ff0000';
+            ctx.font = '36px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('GAME OVER', canvas.width/2, canvas.height/2 - 30);
+            
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '20px Arial';
+            ctx.fillText(`Final Score: ${score}`, canvas.width/2, canvas.height/2 + 10);
+            ctx.fillText('Click "Start Game" to play again', canvas.width/2, canvas.height/2 + 40);
+        }
+        
+        // Initialize
+        resetGame();
+    </script>
+</body>
+</html>
